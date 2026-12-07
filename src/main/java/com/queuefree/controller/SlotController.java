@@ -18,13 +18,13 @@ public class SlotController {
 
     private final SlotService slotService;
 
-    // GET /api/places/{placeId}/services/{serviceId}/slots?date=2026-12-04
+    // GET /api/places/{placeId}/services/{serviceId}/slots?date=2026-12-07
     @GetMapping
     public ResponseEntity<List<SlotResponse>> getSlots(
             @PathVariable UUID placeId,
             @PathVariable UUID serviceId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ) {
-        return ResponseEntity.ok(slotService.getSlotsForService(serviceId, date));
+        return ResponseEntity.ok(slotService.getSlotsForService(placeId, serviceId, date));
     }
 }

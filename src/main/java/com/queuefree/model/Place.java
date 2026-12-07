@@ -3,6 +3,8 @@ package com.queuefree.model;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -29,6 +31,7 @@ public class Place {
     private String address;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(columnDefinition = "place_category")
     private Category category;
 
@@ -45,6 +48,7 @@ public class Place {
     private LocalTime closesAt;
 
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "crowd_status", columnDefinition = "crowd_status")
     @Builder.Default
     private CrowdStatus crowdStatus = CrowdStatus.QUIET;

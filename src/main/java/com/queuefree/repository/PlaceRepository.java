@@ -12,23 +12,28 @@ public interface PlaceRepository extends JpaRepository<Place, UUID> {
 
     List<Place> findByCategory(Place.Category category);
 
-    // Haversine distance filter — radius in km
+    // Haversine distance filter — radius in km, ordered nearest-first
     @Query(value = """
             SELECT * FROM places
-            WHERE (
-              6371 * acos(
-                cos(radians(:lat)) * cos(radians(lat))
-                * cos(radians(lng) - radians(:lng))
-                + sin(radians(:lat)) * sin(radians(lat))
-              )
-            ) <= :radiusKm
+            WHERE lat IS NOT NULL AND lng IS NOT NULL
+              AND (
+                6371 * acos(
+                  LEAST(1.0, GREATEST(-1.0,
+                    cos(radians(:lat)) * cos(radians(lat))
+                    * cos(radians(lng) - radians(:lng))
+                    + sin(radians(:lat)) * sin(radians(lat))
+                  ))
+                )
+              ) <= :radiusKm
             ORDER BY (
               6371 * acos(
-                cos(radians(:lat)) * cos(radians(lat))
-                * cos(radians(lng) - radians(:lng))
-                + sin(radians(:lat)) * sin(radians(lat))
+                LEAST(1.0, GREATEST(-1.0,
+                  cos(radians(:lat)) * cos(radians(lat))
+                  * cos(radians(lng) - radians(:lng))
+                  + sin(radians(:lat)) * sin(radians(lat))
+                ))
               )
-            )
+            ) ASC
             """, nativeQuery = true)
     List<Place> findNearby(
             @Param("lat") double lat,
@@ -39,13 +44,25 @@ public interface PlaceRepository extends JpaRepository<Place, UUID> {
     @Query(value = """
             SELECT * FROM places
             WHERE category = CAST(:category AS place_category)
-            AND (
+              AND lat IS NOT NULL AND lng IS NOT NULL
+              AND (
+                6371 * acos(
+                  LEAST(1.0, GREATEST(-1.0,
+                    cos(radians(:lat)) * cos(radians(lat))
+                    * cos(radians(lng) - radians(:lng))
+                    + sin(radians(:lat)) * sin(radians(lat))
+                  ))
+                )
+              ) <= :radiusKm
+            ORDER BY (
               6371 * acos(
-                cos(radians(:lat)) * cos(radians(lat))
-                * cos(radians(lng) - radians(:lng))
-                + sin(radians(:lat)) * sin(radians(lat))
+                LEAST(1.0, GREATEST(-1.0,
+                  cos(radians(:lat)) * cos(radians(lat))
+                  * cos(radians(lng) - radians(:lng))
+                  + sin(radians(:lat)) * sin(radians(lat))
+                ))
               )
-            ) <= :radiusKm
+            ) ASC
             """, nativeQuery = true)
     List<Place> findNearbyByCategory(
             @Param("lat") double lat,
