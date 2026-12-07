@@ -27,12 +27,32 @@ public class FirebaseAuthService {
 
     @Transactional
     public User getOrCreateUser(FirebaseToken token) {
+        boolean hasAdminClaim = Boolean.TRUE.equals(token.getClaims().get("admin"));
+
         return userRepository.findByFirebaseUid(token.getUid())
+                .map(existing -> {
+                    boolean changed = false;
+                    if (existing.getName() == null && token.getName() != null) {
+                        existing.setName(token.getName());
+                        changed = true;
+                    }
+                    String phoneClaim = (String) token.getClaims().get("phone_number");
+                    if (existing.getPhone() == null && phoneClaim != null) {
+                        existing.setPhone(phoneClaim);
+                        changed = true;
+                    }
+                    if (hasAdminClaim && existing.getRole() != User.Role.ADMIN) {
+                        existing.setRole(User.Role.ADMIN);
+                        changed = true;
+                    }
+                    return changed ? userRepository.save(existing) : existing;
+                })
                 .orElseGet(() -> {
                     User newUser = User.builder()
                             .firebaseUid(token.getUid())
                             .name(token.getName())
                             .phone((String) token.getClaims().get("phone_number"))
+                            .role(hasAdminClaim ? User.Role.ADMIN : User.Role.USER)
                             .build();
                     return userRepository.save(newUser);
                 });

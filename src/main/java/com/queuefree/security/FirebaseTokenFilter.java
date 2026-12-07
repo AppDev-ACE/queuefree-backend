@@ -33,23 +33,23 @@ public class FirebaseTokenFilter extends OncePerRequestFilter {
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String idToken = authHeader.substring(7);
+            String idToken = authHeader.substring(7).trim();
             try {
                 FirebaseToken decoded = firebaseAuthService.verifyToken(idToken);
                 User user = firebaseAuthService.getOrCreateUser(decoded);
 
-                // Store the User object as principal so controllers can retrieve it
-                var auth = new UsernamePasswordAuthenticationToken(
-                        user,
-                        null,
-                        List.of(new SimpleGrantedAuthority("ROLE_USER"))
-                );
+                List<SimpleGrantedAuthority> authorities = user.isAdmin()
+                        ? List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_USER"))
+                        : List.of(new SimpleGrantedAuthority("ROLE_USER"));
+
+                var auth = new UsernamePasswordAuthenticationToken(user, null, authorities);
                 SecurityContextHolder.getContext().setAuthentication(auth);
 
             } catch (Exception e) {
                 log.warn("Auth failed for request {}: {}", request.getRequestURI(), e.getMessage());
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.getWriter().write("{\"error\":\"Unauthorized\"}");
+                response.setContentType("application/json");
+                response.getWriter().write("{\"status\":401,\"error\":\"Unauthorized\"}");
                 return;
             }
         }
