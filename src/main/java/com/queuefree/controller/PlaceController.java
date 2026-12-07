@@ -16,7 +16,7 @@ public class PlaceController {
 
     private final PlaceService placeService;
 
-    // GET /api/places?lat=12.9&lng=80.2&radius=5&category=CLINIC
+    // GET /api/places?lat=13.085&lng=80.210&radius=5&category=CLINIC
     @GetMapping
     public ResponseEntity<List<PlaceResponse>> listPlaces(
             @RequestParam(required = false) Double lat,
